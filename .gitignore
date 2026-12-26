@@ -1,0 +1,12 @@
+# 自分で作る音声データ(再配布しない)
+words.txt
+melodies/
+listen/
+secret_list.txt
+# ビルド結果・一時ファイル
+build/
+dist/
+__pycache__/
+# 署名用の秘密鍵は絶対に入れない
+*.pem
+*.key
