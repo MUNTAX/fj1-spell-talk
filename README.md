@@ -22,7 +22,7 @@ FJ1 の画面タッチとコントローラーで遊ぶ、しゃべるスペル�
 コード(GPL v2 以降)だけを公開しています。**音声と単語の定義は含みません。**
 全機能で遊ぶには、あとの「[音声データを用意する](#音声データを用意する)」で、自分で入手して変換します。
 
-用意しなかった場合の動作:
+用意しなかった場合の動作(待ち受けのときは「NO VOICE DATA」と表示します):
 
 | 持っているもの | できること |
 |---|---|
@@ -113,7 +113,6 @@ CLUE は次の抜けた文字を入れます。流れは SPELL と同じです(�
 
 必要なもの: FJ1 のユーザーアプリ開発キット(0.1.4 以降)、本体のソフトウェア 0.9.5 以降の FJ1、USBメモリ。
 開発キットは [Musignal のサイト](https://fj1.musignal.co.jp/) から入手します。このリポジトリには含まれていません。
-音声を入れて遊ぶ場合は、先に「[音声データを用意する](#音声データを用意する)」を済ませます。
 
 1. 開発キットの `apps/` に、このフォルダを `apps/fj1-spell-talk/` という名前で置きます。
 2. 署名用の鍵を作ります(はじめての1回だけ。もう持っている人は、その鍵を使います)。
@@ -132,8 +131,8 @@ CLUE は次の抜けた文字を入れます。流れは SPELL と同じです(�
 
 ビルドしたあとで `dist/userapp/fj1-spell-talk/` の中のファイルを変えると「検証失敗」になり、起動できません。
 
-`words.txt` と `melodies/` は、**ビルド時に実行ファイルへ埋め込まれます**。
-USBメモリにコピーする必要はありません。データを変えたときは、再ビルドします。
+音声データは、ビルドのあとで USBメモリに置けます(下の手順)。`words.txt` と `melodies/` をこのフォルダ(`Makefile` と同じ場所)に置いてからビルドすると、
+実行ファイルに埋め込むこともできます。両方あるときは、USBメモリのほうを使います。埋め込んだ実行ファイルは、再配布しないでください。
 
 ## 音声データを用意する
 
@@ -162,7 +161,7 @@ Speak and Spell/
 ### 2. 変換する
 
 Python 3 と numpy が必要です(Ubuntu: `sudo apt install python3-numpy`)。
-アプリのフォルダ(`Makefile` と同じ場所)で実行します。
+ダウンロードしたこのリポジトリのフォルダ(`README.md` と同じ場所)で実行します。
 
 ```sh
 python3 tools/make_words.py --src "/mnt/c/Users/<あなた>/Downloads/Speak and Spell" --listen listen
@@ -179,15 +178,22 @@ python3 tools/make_words.py --src "/mnt/c/Users/<あなた>/Downloads/Speak and 
 `listen/` に、変換後の音(`A.wav`)と、元の音(`A_orig.wav`)が組になって出ます。聞き比べて、聞き取れるか確認します。
 LPC なので、「ビー」というロボットのような声になるのは正常です。調整のしかたは `tools/README.md` にあります。
 
-### 4. 再ビルドする
+### 4. USBメモリに置く
 
-`words.txt` と `melodies/` を置いたまま、「ビルドと配置」の手順をもう一度実行します。
-SSH などで起動ログを見られるときは、次のような行が出れば読み込めています。
+アプリを入れた USBメモリの、`fj1-data/fj1-spell-talk/` に置きます(フォルダは、アプリを一度起動すると自動でできます)。
+アプリのフォルダ(`userapp` の中)には入れないでください。中身が変わると「検証失敗」になり、起動できなくなります。
 
 ```
-vocabulary: embedded words.txt (200 entries)
-vocabulary: 155 words, 26 letters, 0 secret (words.txt: 200 entries)
+USBメモリ/
+├─ userapp/                 アプリ
+└─ fj1-data/
+   └─ fj1-spell-talk/
+      ├─ words.txt
+      └─ melodies/          STARTUP_MELODY の WAV
 ```
+
+FJ1 に挿してアプリを起動すると読み込みます。表示窓の「NO VOICE DATA」が「PRESS SPELL」に変われば成功です。
+ビルドし直す必要はありません。
 
 ## SECRET モードの出題リストを作る
 
@@ -227,7 +233,7 @@ SECRET モードは、**略称を1文字ずつ読み上げて出題する**モ�
 
 `make_words.py` が書くので、普通は編集する必要はありません。手で足すときは `words.sample.txt` を見てください。
 `words.sample.txt` は、合成したダミー音(本物の音声ではない)で `A:` `B:` `ABOVE:` `FOR|FOUR:` `!CORRECT:` と、SECRET の `ABA:=A,B,A` を入れたものです。
-これを `words.txt` という名前にしてビルドすると、次のようになります。
+これを `words.txt` という名前にして USBメモリに置くと、次のようになります。
 
 - A キー、B キーを押すと、その文字の代わりにダミー音が鳴る。ほかのキーはピコピコ音のまま
 - SPELL で、ダミー音の `ABOVE` か `FOR` が出題される(答えは ABOVE、FOR / FOUR)
@@ -244,7 +250,10 @@ SECRET モードは、**略称を1文字ずつ読み上げて出題する**モ�
 | `lpc.c` `lpc.h` | LPC デコーダー(ti_lpc の C 書き直し)と 8k→48kHz のアップサンプラー |
 | `lpc_tables.h` | TMS5100 / 5110 / 5200 / 5220 の係数表 |
 | `spell.h` | スペル判定の補助関数 |
-| `Makefile` `manifest.yaml` `icon.bmp` | ビルドと、FJ1 アプリの定義 |
+| `wavload.c` `wavload.h` | メロディーの WAV の読み込み |
+| `save_dir.h` | 音声データを置くフォルダ(`fj1-data`)を決める |
+| `MANUAL.md` | ストアから入れた人向けの説明書(アプリと一緒に入る) |
+| `Makefile` `manifest.yaml` `icon.png` | ビルドと、FJ1 アプリの定義 |
 | `tools/make_words.py` | 音源のフォルダから `words.txt` と `melodies/` を作る |
 | `tools/wav2lpc.py` | WAV から LPC への変換 |
 | `tools/test_*.py` `tests/` | テスト(音声データを使わない) |

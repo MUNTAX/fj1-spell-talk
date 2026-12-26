@@ -5,7 +5,7 @@
 #   本物の音声は README の手順で作る(make_words.py が、これと同じ形式の words.txt を作る)。
 #   本物の words.txt は、各行が数百バイト(16進で1行に数百個)になる。
 #
-# 【このファイルを words.txt にしてビルドすると】
+# 【このファイルを words.txt という名前にして、USBの fj1-data/fj1-spell-talk/ に置くと】
 #   ・A キー、B キーを押すと、その文字の代わりに「ブー」というダミー音が鳴る
 #   ・SPELL を押すと、ダミー音の「ABOVE」か「FOR」が出題される。答えは ABOVE、FOR(または FOUR)
 #     (どちらも綴りを入力して ENTER)。MYSTERY、SAY IT も同じ単語で動く

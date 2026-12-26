@@ -1,6 +1,39 @@
 fj1App:
   name: "FJ1 Spell Talk"
-  version: "1.0.0"
+  nameEnglish: "FJ1 Spell Talk"
+  version: "1.1.0"
   author: "mutchy"
   entrypoint: "app/start"
-  icon: "icon.bmp"
+  icon: "icon.png"
+  shortDescription: "しゃべるスペルクイズ。※音声は入っていません。遊ぶにはPCで音声データを用意する必要があります。"
+  detailedDescription: |-
+    【はじめにお読みください】
+    このアプリには、音声データが入っていません。入れただけでは効果音しか鳴らず、クイズもできません。
+    遊ぶには、PC（Python）で音声データを作り、USBメモリに置く必要があります。少し手間がかかるので、PCの操作に慣れた方向けです。
+
+    昔の音声学習玩具にヒントを得た、ロボットのような声でしゃべるスペルクイズです。
+
+    【できること】
+    ・SPELL：聞こえた単語のつづりを、画面のキーボードで入力
+    ・MYSTERY：抜けた文字を当てる穴埋めクイズ
+    ・LETTER：読み上げた文字と同じキーを押す
+    ・SECRET：自分で作ったリストから、略称を1文字ずつ読み上げて出題
+    ・SAY IT：入力した単語を発音
+
+    【音声データの用意】
+    1. 録音を配っているサイトから、利用条件を自分で確かめてWAVを入手します
+    2. GitHubで公開している道具で変換します（Python 3が必要）
+    3. できたファイルを、USBメモリの「fj1-data/fj1-spell-talk」フォルダに置きます
+    くわしい手順は、GitHubとアプリに付属のMANUAL.mdにあります。
+    https://github.com/MUNTAX/fj1-spell-talk
+
+    【なぜ入っていないのか】
+    音声は昔の製品の録音で、作った会社や録音した人の権利が残っているため、配布できません。変換した音声データを、ほかの人に配らないでください。
+
+    【ご注意】
+    ・ソースコードは、GPL v2以降で上のGitHubに公開しています
+    ・個人が作った非公式のアプリです。大きな音に気をつけて、自己責任でお使いください
+  appType: "アプリ"
+  category: "その他"
+  priceYen: 0
+  youtubeUrl: ""

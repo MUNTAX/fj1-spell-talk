@@ -9,8 +9,8 @@ APP_NAME := fj1-spell-talk
 # 開発キットがなくても、PCでのテスト（make test）は動く
 -include $(LIB_DIR)/library.mk
 
-SRCS := main.c lpc.c
-HDRS := lpc.h lpc_tables.h spell.h
+SRCS := main.c lpc.c wavload.c
+HDRS := lpc.h lpc_tables.h spell.h wavload.h save_dir.h
 
 .PHONY: all test wav clean FORCE
 all: $(BUILD_DIR)/fj1-spell-talk
@@ -104,9 +104,14 @@ $(BUILD_DIR)/test_spell: tests/test_spell.c spell.h
 	@mkdir -p $(@D)
 	$(CC) -I. $(CFLAGS) -o $@ tests/test_spell.c
 
-test: $(BUILD_DIR)/test_lpc $(BUILD_DIR)/test_spell
+$(BUILD_DIR)/test_wavload: tests/test_wavload.c wavload.c wavload.h
+	@mkdir -p $(@D)
+	$(CC) -D_DEFAULT_SOURCE -I. $(CFLAGS) -o $@ tests/test_wavload.c wavload.c -lm
+
+test: $(BUILD_DIR)/test_lpc $(BUILD_DIR)/test_spell $(BUILD_DIR)/test_wavload
 	./$(BUILD_DIR)/test_lpc
 	./$(BUILD_DIR)/test_spell
+	./$(BUILD_DIR)/test_wavload
 
 # PCで words.txt の1語をWAVにして聞くツール: make CC=gcc AR=ar BUILD_DIR=build/host wav
 $(BUILD_DIR)/lpc2wav: tests/lpc2wav.c lpc.c $(HDRS)
@@ -114,6 +119,14 @@ $(BUILD_DIR)/lpc2wav: tests/lpc2wav.c lpc.c $(HDRS)
 	$(CC) -D_DEFAULT_SOURCE -I. $(CFLAGS) -o $@ tests/lpc2wav.c lpc.c -lm
 
 wav: $(BUILD_DIR)/lpc2wav
+
+# 説明書とライセンスも一緒に入れる
+.PHONY: install-docs
+install: install-docs
+install-docs:
+	install -d "$(INSTALL_DIR)/$(APP_NAME)/licenses"
+	install -m 644 MANUAL.md LICENSE THIRD_PARTY_NOTICES.md "$(INSTALL_DIR)/$(APP_NAME)/"
+	install -m 644 licenses/*.txt "$(INSTALL_DIR)/$(APP_NAME)/licenses/"
 
 clean:
 	rm -rf $(BUILD_DIR)

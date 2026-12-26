@@ -12,8 +12,8 @@ make_words.py - SampleSwap の Speak and Spell フォルダから、アプリ用
                         speak-and-spell-STARTUP_MELODY_1.wav ...   -> 起動・終了のメロディー(WAVのまま使う)
 
 出力(カレントディレクトリ。--out / --melodies で変更):
-    words.txt           アプリが起動時に(ビルド時に埋め込んで)読む音声データ
-    melodies/           メロディーのWAV(ビルド時に48kHzへ変換して埋め込む)
+    words.txt           アプリが起動時に読む音声データ
+    melodies/           メロディーのWAV
     listen/             --listen を付けたときだけ。変換前後の聞き比べ用WAV
 
 --secret-list を付けると、略称リストから SECRET モードの出題も words.txt に書く。
@@ -165,7 +165,7 @@ def main():
           (len(letters), len(words), len(system_voices), len(melodies), len(secret)))
     if bad:
         print("  警告: 次の略称は部品が見つからず除きました: " + ", ".join(bad))
-    print("次の手順: words.txt と melodies/ をアプリのフォルダ(Makefile と同じ場所)に置いて、再ビルドしてください。")
+    print("次の手順: words.txt と melodies/ を、USBメモリの fj1-data/fj1-spell-talk/ に置いてください。")
 
 
 if __name__ == "__main__":

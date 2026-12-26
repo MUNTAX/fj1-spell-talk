@@ -17,20 +17,58 @@ FJ1 Spell Talk は非公式のアプリです。Texas Instruments 社、FJ1 の�
 - そのため、このアプリのソース全体を GPL v2 or later とする(`LICENSE`)。
   ソースを他の人に渡すときは、この表示と `LICENSE` を保ち、同じ条件で渡すこと。
 
-## 実行ファイルに含まれるもの(ビルドして配布する場合)
-このリポジトリには含めていない。ビルド時に FJ1 開発キットから取り込まれる。
+## 実行ファイルに含まれるもの
+ソースのリポジトリには含めていない。ビルド時に FJ1 開発キットから取り込まれる。
 
 | 名前 | ライセンス | 備考 |
 |---|---|---|
-| LVGL | MIT | ライセンス文の同梱が必要(開発キットの `lib/lvgl/LICENCE.txt`) |
-| Montserrat フォント(LVGL内蔵) | SIL OFL 1.1 | 画面の文字 |
-| libfj1(FJ1 の制御サービスとの通信) | MIT(Copyright (c) 2026 Musignal Inc.) | ライセンス文の同梱が必要(開発キットの `LICENSE`) |
-| libasound(ALSA) | LGPL | 実機側のものを実行時に使う |
+| LVGL | MIT | 下に全文 |
+| Montserrat フォント(LVGL内蔵) | SIL OFL 1.1 | `licenses/Montserrat-OFL.txt` |
+| libfj1(FJ1 の制御サービスとの通信) | MIT | 下に全文 |
+| libasound(ALSA)、GNU C ライブラリなど | LGPL 2.1 ほか | 実機側のものを実行時に使う |
 
-ソースだけを公開する場合、上の表のものは含まれない。実行ファイルを配る場合は、GPL に従い、
-対応するソースの入手方法を示す必要がある。
+対応するソースコード: <https://github.com/MUNTAX/fj1-spell-talk>(アプリ)、<https://fj1.musignal.co.jp/>(開発キット)
 
 ## 音声データ
-**このリポジトリには含めていない。** 利用者が自分で入手・変換する(README を参照)。
+**アプリにもリポジトリにも含めていない。** 利用者が自分で入手・変換する(MANUAL.md を参照)。
 音声は TI 社の玩具の録音で、第三者の権利が残っている。変換した `words.txt` と `melodies/` は、
 再配布しないこと。GPL はこのアプリの**コード**にだけ及ぶ。
+
+## LVGL のライセンス
+
+```text
+MIT licence
+Copyright (c) 2021 LVGL Kft
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+```
+
+## FJ1 ユーザーアプリ開発キット（libfj1）のライセンス
+
+```text
+MIT License
+
+Copyright (c) 2026 Musignal Inc.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```

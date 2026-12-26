@@ -12,12 +12,15 @@
 #include "app_display.h"
 #include "fj1_client.h"
 #include "lpc.h"
+#include "save_dir.h"
 #include "spell.h"
 #include "touch_input.h"
 #include "user_words.h"
 #include "version.h"
+#include "wavload.h"
 #include <alsa/asoundlib.h>
 #include <ctype.h>
+#include <dirent.h>
 #include <errno.h>
 #include <math.h>
 #include <pthread.h>
@@ -28,6 +31,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include <time.h>
 #include <unistd.h>
 #include "melodies.h"
@@ -37,6 +41,7 @@
  * LPCデコーダー(lpc.c)は BrerDawg/ti_lpc (GPL v2 or later) をCに書き直したもの。
  * このアプリは GPL v2 or later。音声データは同梱しない(README参照)。
  * 語彙・音声は words.txt から読み込む(words.sample.txt参照)。
+ * USBの fj1-data/fj1-spell-talk/ に置いた words.txt と melodies/ を優先し、無ければビルド時に埋め込んだものを使う。
  */
 #define WORD_CHIP LPC_TMS5100                      /* words.txt に @chip の指定がないときの既定のチップ */
 
@@ -295,6 +300,7 @@ static uint32_t clip_ms(int clip)
   return clip < 0 ? 0 : (uint32_t)(clips[clip].len * 1000 / SAMPLE_RATE);
 }
 
+static int voice_entries;                          /* 読めた音声データの数。0なら待ち受けの画面で知らせる */
 static int gap_clip = -1;                         /* 無音(語と語の間) */
 
 /* words.txt: 1行1語。 "LABEL: 0x45,0xAB,..."  / "@chip tms5220" で以降のチップを切替 / #はコメント。
@@ -352,9 +358,18 @@ static int load_vocab_file(const char *path)
   return n;
 }
 
-/* ビルド時に words.txt を埋め込む(user_words.h)。無ければ実行時に複数の場所を探す。 */
+/* 利用者が音声データを置くフォルダ(<USB>/fj1-data/fj1-spell-talk)。使えなければ空 */
+static char voice_dir[512];
+
+/* 1. USBの fj1-data に置いた words.txt  2. ビルド時に埋め込んだもの(user_words.h)  3. 実行ファイルの近く */
 static int load_user_words(void)
 {
+  if (voice_dir[0]) {
+    char external[640];
+    snprintf(external, sizeof(external), "%s/words.txt", voice_dir);
+    const int n = load_vocab_file(external);
+    if (n > 0) return n;
+  }
   if (sizeof(user_words_text) > 1) {
     const int n = load_vocab_stream(fmemopen((void *)user_words_text, sizeof(user_words_text) - 1, "r"));
     printf("vocabulary: embedded words.txt (%d entries)\n", n);
@@ -382,6 +397,46 @@ static int load_user_words(void)
   return 0;
 }
 
+static void add_melody(int16_t *pcm, size_t len, int number)
+{
+  Clip *m = &clips[clip_count++];
+  snprintf(m->label, sizeof(m->label), "!MELODY WAV %d", number);
+  m->aliases[0] = '\0';
+  m->pcm = pcm;
+  m->len = len;
+}
+
+static int is_wav(const struct dirent *e)
+{
+  const size_t n = strlen(e->d_name);
+  return e->d_name[0] != '.' && n > 4 && strcasecmp(e->d_name + n - 4, ".wav") == 0;
+}
+
+/* USBの fj1-data に置いた melodies/ のWAVを、名前の順に8つまで読む。読めた数を返す */
+static int load_melody_files(void)
+{
+  if (!voice_dir[0]) return 0;
+  char dir[600];
+  snprintf(dir, sizeof(dir), "%s/melodies", voice_dir);
+  struct dirent **list = NULL;
+  const int n = scandir(dir, &list, is_wav, alphasort);
+  int loaded = 0;
+  for (int i = 0; i < n; ++i) {
+    if (loaded < 8 && clip_count < MAX_CLIPS) {
+      char path[900];
+      size_t len = 0;
+      snprintf(path, sizeof(path), "%s/%s", dir, list[i]->d_name);
+      int16_t *pcm = wavload_file(path, &len);
+      if (pcm) add_melody(pcm, len, ++loaded);
+      else fprintf(stderr, "melody: cannot read %s\n", path);
+    }
+    free(list[i]);
+  }
+  free(list);
+  if (loaded) printf("melodies: %d files from %s\n", loaded, dir);
+  return loaded;
+}
+
 static void load_vocabulary(void)
 {
   for (int i = 0; i < 26; ++i) letter_clip[i] = -1;
@@ -395,20 +450,18 @@ static void load_vocabulary(void)
     return;
   }
   const int extra = load_user_words();
+  voice_entries = extra;
   for (int i = 0; i < 2 && clip_count < MAX_CLIPS; ++i) {   /* SECRET用の作業クリップ */
     int16_t *blank = calloc(2, sizeof(int16_t));
     if (blank) secret_slot[i] = register_clip("!SECRET SLOT", blank, 1);
   }
-  for (int i = 0; i < MELODY_COUNT && clip_count < MAX_CLIPS; ++i) {   /* melodiesフォルダのWAVをそのまま(48kHz PCM)クリップに */
+  const int melody_files = load_melody_files();
+  for (int i = 0; !melody_files && i < MELODY_COUNT && clip_count < MAX_CLIPS; ++i) {   /* 無ければ、ビルド時に埋め込んだメロディー */
     const size_t len = melody_info[i].length;
     int16_t *pcm = len ? malloc(len * sizeof(int16_t)) : NULL;
     if (!pcm) continue;
     memcpy(pcm, melody_data + melody_info[i].offset, len * sizeof(int16_t));
-    Clip *m = &clips[clip_count++];
-    snprintf(m->label, sizeof(m->label), "!MELODY WAV %d", i + 1);
-    m->aliases[0] = '\0';
-    m->pcm = pcm;
-    m->len = len;
+    add_melody(pcm, len, i + 1);
   }
   if (clip_count < MAX_CLIPS) {                    /* 無音クリップ 0.3秒 */
     const size_t gap_len = SAMPLE_RATE * 3 / 10;
@@ -927,7 +980,7 @@ static void refresh_display(void)
   char text[64];
   switch (state) {
     case ST_IDLE:
-      snprintf(text, sizeof(text), "PRESS SPELL");
+      snprintf(text, sizeof(text), "%s", voice_entries ? "PRESS SPELL" : "NO VOICE DATA");
       break;
     case ST_PROMPT:
       if (mystery_mode) {
@@ -1664,6 +1717,8 @@ int spell_talk_main(int argc, char **argv)
   signal(SIGTERM, on_signal);
   srand((unsigned)time(NULL));
 
+  if (save_dir_open("fj1-spell-talk", voice_dir, sizeof(voice_dir)) != 0) voice_dir[0] = '\0';
+  printf("voice data folder: %s\n", voice_dir[0] ? voice_dir : "(none)");
   load_vocabulary();
   atomic_store(&fx_request, -1);
   atomic_store(&volume_percent, DEFAULT_VOLUME);
