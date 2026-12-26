@@ -1,0 +1,6 @@
+fj1App:
+  name: "FJ1 Spell Talk"
+  version: "1.0.0"
+  author: "mutchy"
+  entrypoint: "app/start"
+  icon: "icon.bmp"
